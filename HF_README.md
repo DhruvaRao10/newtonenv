@@ -1,5 +1,6 @@
 ---
-title: Physics Verifier Env
+title: Newton Env
+emoji: ⚛️
 colorFrom: blue
 colorTo: purple
 sdk: docker
@@ -8,7 +9,6 @@ tags:
   - openenv
 pinned: false
 ---
-
 # Physics Verifier Environment
 
 An OpenEnv environment that grades physics problem solutions using **symbolic verification**.
