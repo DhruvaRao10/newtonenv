@@ -1,0 +1,21 @@
+name: physics_verifier_env
+version: "1.0.0"
+description: >
+  A physics problem verification environment that grades agent solutions
+  using symbolic computation (SymPy). Covers kinematics, momentum/collisions,
+  rotational mechanics, and Newtonian (FBD) problems.
+spec_version: 1
+type: env
+runtime: docker
+app: server.app:app
+port: 8000
+tasks:
+  - id: kinematics_1d_easy
+    difficulty: easy
+    description: 1D kinematics - find final velocity and displacement
+  - id: projectile_collision_medium
+    difficulty: medium
+    description: 2D projectile motion with perfectly inelastic collision
+  - id: rotation_newton_hard
+    difficulty: hard
+    description: Atwood machine with massive pulley - rotational + Newton's laws
