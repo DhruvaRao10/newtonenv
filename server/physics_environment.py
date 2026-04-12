@@ -138,7 +138,7 @@ class PhysicsVerifierEnvironment:
         if action.step_type == "final_answer" and reward > 0:
             self._state.solved_variables[action.variable] = action.expression
 
-      
+        # Check termination
         all_solved = all(
             v in self._state.solved_variables
             for v in self._state.target_variables

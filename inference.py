@@ -15,20 +15,47 @@ import requests
 
 from openai import OpenAI
 
-# ── Config ────────────────────────────────────────────────────────
+from dotenv import load_dotenv
+load_dotenv()
+
+
+# TODO USE SOME OTHER MODEL PROVIDER TO USE BETTER MODELS   
+
 API_BASE_URL = os.environ.get("API_BASE_URL", "https://api.openai.com/v1")
-MODEL_NAME = os.environ.get("MODEL_NAME", "gpt-3.5-turbo")
-HF_TOKEN = os.environ.get("HF_TOKEN", "")
+MODEL_NAME = os.environ.get("MODEL_NAME", "z-ai/glm-4.7")
+HF_TOKEN = os.environ.get("HF_TOKEN")
 
 ENV_URL = os.environ.get("ENV_URL", "http://localhost:8000")
 
 client = OpenAI(base_url=API_BASE_URL, api_key=HF_TOKEN)
 
+
+# *These are not accurate 
+# * The final tasks will involve GRAVITATION . MECHANICS(INCLUDES ROTATIONAL) . MOMENTUM AND COLLISION . KINEMATICS (1D+2D) 
+
+
+
 TASKS = [
-    "kinematics_1d_easy",
-    "projectile_collision_medium",
-    "rotation_newton_hard",
+    # Kinematics 1D
+    "kin1d_easy",
+    "kin1d_medium",
+    "kin1d_hard",
+    # Kinematics 2D
+    "kin2d_easy",
+    "kin2d_medium",
+    "kin2d_hard",
+    # Momentum & Collisions
+    "momentum_easy",
+    "momentum_medium",
+    "momentum_hard",
+    # Rotational + Newtonian
+    "rotation_easy",
+    "rotation_medium",
+    "rotation_hard",
 ]
+
+
+# TODO better system prompt rewrite this is shit 
 
 SYSTEM_PROMPT = """You are a physics problem solver. You will receive a physics problem and must solve it step by step.
 
