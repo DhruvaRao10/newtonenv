@@ -11,8 +11,7 @@ Uses SymPy with multi-strategy equivalence checking:
 7. numerical probing at deterministic seed points
 
 All strategies are deterministic
-""" 
-
+"""
 import sympy as sp
 from sympy.parsing.sympy_parser import (
     parse_expr,
@@ -48,9 +47,7 @@ _SYMBOL_DEFS = {
     "R_range": "real", "x_land": "real", "y_land": "real",
     "t_flight": "real", "t_up": "real",
     "v_ground": "real", "v_land": "real",
-    "theta": "real", "phi": "real", "theta_A": "real", "theta_B": "real",
-    "x_meet": "real", "y_meet": "real", "t_meet_proj": "real",
-    "v0_A": "real", "v0_B": "real",
+    "theta": "real", "phi": "real",
 
     # Momentum & Collisions
     "m": "real", "m1": "real", "m2": "real",
@@ -61,14 +58,14 @@ _SYMBOL_DEFS = {
     "KE_i": "real", "KE_f": "real", "KE_lost": "real",
     "v_combined": "real",
     "v_bullet": "real", "m_bullet": "real", "m_block": "real",
-    "h_pendulum": "real", "h_swing": "real",
+    "h_swing": "real",
     "v2f_x": "real", "v2f_y": "real", "v2f_speed": "real",
     "v1f_x": "real", "v1f_y": "real",
 
     # Rotational mechanics
     "omega": "real", "omega_0": "real", "omega_f": "real",
     "alpha": "real", "alpha_pulley": "real", "alpha_rot": "real",
-    "I": "real", "I_cm": "real", "I_disk": "real", "I_sphere": "real",
+    "I": "real", "I_cm": "real", "I_disk": "real",
     "tau": "real", "tau_net": "real",
     "r": "real", "R": "real",
     "L": "real", "L_angular": "real",
@@ -87,8 +84,17 @@ _SYMBOL_DEFS = {
     "KE": "real", "PE": "real", "E_total": "real",
     "W": "real", "P_power": "real",
 
-    # Gravity
-    "g": "real", "G_const": "positive",
+    # Gravitation
+    "g": "real",
+    "G_const": "positive",
+    "g_0": "real", "g_h": "real",
+    "R_E": "positive",
+    "W_weight": "real",
+    "v_orb": "real", "T_period": "real",
+    "v_esc": "real", "v_orbit": "real",
+    "delta_E": "real",
+    "r_orbit": "real",
+    "E_surface": "real", "E_orbit": "real",
 }
 
 LOCAL_DICT = {}
@@ -194,11 +200,7 @@ def _are_symbolically_equal(expr_a: sp.Expr, expr_b: sp.Expr) -> bool:
 
 
 def _deterministic_test_points(n_vars: int) -> list:
-    """
-    Generate 5 sets of deterministic test values for n_vars variables.
-    Uses carefully chosen values: no zeros, no pi/2 multiples,
-    all distinct .
-    """
+    """5 sets of deterministic test values. No zeros, no pi/2 multiples."""
     base_sets = [
         [sp.Rational(7, 3), sp.Rational(11, 5), sp.Rational(13, 7),
          sp.Rational(17, 9), sp.Rational(19, 11), sp.Rational(23, 13)],
@@ -214,18 +216,14 @@ def _deterministic_test_points(n_vars: int) -> list:
     return [vals[:n_vars] for vals in base_sets]
 
 
-# Verification Functions 
+# ── VERIFICATION FUNCTIONS ──────────────────────────────────────────
 
 def verify_equation(
     variable: str,
     expr_str: str,
     acceptable_equations: List[str],
 ) -> Tuple[bool, str]:
-    """
-    Check if the submitted equation is symbolically equivalent
-    to one of the acceptable equations for this variable.
-    Uses multi-strategy comparison.
-    """
+    """Check if submitted equation is symbolically equivalent to an accepted form."""
     submitted = safe_parse(expr_str)
     if submitted is None:
         return False, f"Could not parse expression: '{expr_str}'"
@@ -249,10 +247,7 @@ def verify_substitution(
     expected_value: float,
     tolerance: float = 1e-6,
 ) -> Tuple[bool, str]:
-    """
-    Substitute known values into expression and check if it evaluates
-    to the expected numerical value.
-    """
+    """Substitute known values and check if result matches expected."""
     expr = safe_parse(expr_str)
     if expr is None:
         return False, f"Could not parse expression: '{expr_str}'"
@@ -264,8 +259,7 @@ def verify_substitution(
             subs_dict[sym] = val
 
     try:
-        result_expr = expr.subs(subs_dict)
-        result = float(result_expr.evalf())
+        result = float(expr.subs(subs_dict).evalf())
     except Exception as e:
         return False, f"Could not evaluate after substitution: {e}"
 
@@ -285,10 +279,7 @@ def verify_final_answer(
     expected_value: float,
     tolerance: float = 1e-3,
 ) -> Tuple[bool, str]:
-    """
-    Check if the final answer expression evaluates to the expected value.
-    Accepts both exact symbolic forms (4*sqrt(3)) and numeric (6.928).
-    """
+    """Check if final answer evaluates to expected value."""
     expr = safe_parse(expr_str)
     if expr is not None:
         try:
@@ -296,7 +287,6 @@ def verify_final_answer(
         except Exception:
             return False, f"Could not evaluate final answer: '{expr_str}'"
     else:
-        # Fallback: try direct float parse
         try:
             val = float(expr_str)
         except ValueError:
@@ -366,10 +356,7 @@ def grade_step(
 
 
 def compute_episode_score(step_rewards: list, task_config: dict) -> float:
-    """
-    Compute normalized episode score in [0, 1].
-    Max possible = num_targets × (0.15 + 0.10 + 0.25) = num_targets × 0.50
-    """
+    """Compute normalized episode score in [0, 1]."""
     n_targets = len(task_config["target_variables"])
     max_possible = n_targets * 0.50
     raw = sum(step_rewards)

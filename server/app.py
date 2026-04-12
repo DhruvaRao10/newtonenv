@@ -11,7 +11,7 @@ except ImportError:
 
 app = FastAPI(
     title="Physics Verifier Environment",
-    description="An OpenEnv environment for verifying physics problem solutions using sympy.",
+    description="An OpenEnv environment for verifying physics problem solutions using symbolic computation (SymPy).",
     version="1.0.0",
 )
 

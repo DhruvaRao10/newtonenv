@@ -8,28 +8,27 @@ Physics education and tutoring require verifying not just *what* answer a studen
 
 - Presents multi-step physics problems across 4 mechanics sub-domains
 - Requires the agent to state the physics law, substitute values, and give the final answer
-- Uses SymPy's symbolic simplification (8 strategies) to verify that the **equation structure** is correct, not just the number
+- Uses SymPy's symbolic simplification (8 strategies) to verify **equation structure**, not just numbers
 - Provides partial credit and trajectory-level reward shaping
-- 12 problems: 3 difficulty levels × 4 sub-domains
-
-This fills a real gap: there is no existing OpenEnv environment for **symbolic STEM verification**.
+- 12 problems: 3 difficulty levels × 4 domains
+- Difficulty progression adds realism: easy = idealized (no friction, no air resistance), medium = one constraint added, hard = multi-concept chaining
 
 ## Action Space
 
-Each action is a JSON object with:
+Each action is a JSON object:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `step_type` | `str` | One of `"equation"`, `"substitution"`, `"final_answer"` |
-| `variable` | `str` | The variable being solved for, e.g. `"v_f"`, `"T1"`, `"a_cm"` |
-| `expression` | `str` | SymPy-parseable expression, e.g. `"u + a*t"`, `"0 + 3*8"`, `"24"` |
+| `step_type` | `str` | `"equation"`, `"substitution"`, or `"final_answer"` |
+| `variable` | `str` | Target variable being solved, e.g. `"v_f"`, `"T1"`, `"v_esc"` |
+| `expression` | `str` | SymPy-parseable expression |
 | `explanation` | `str` | Optional natural language explanation |
 
 ### Step types
 
-- **`equation`**: State the physics law/relation. The expression must be **symbolically equivalent** to an accepted form (checked via multi-strategy SymPy comparison). Example: `"u + a*t"` for the first equation of motion.
-- **`substitution`**: Plug known values into the equation. The expression must evaluate to the correct numerical value when SymPy substitutes the known quantities. Example: `"0 + 3*8"`.
-- **`final_answer`**: The numeric result. Must match the ground truth within tolerance. Example: `"24"` or `"4*sqrt(3)"`.
+- **`equation`**: State the physics law. Must be symbolically equivalent to an accepted form (verified via multi-strategy SymPy comparison).
+- **`substitution`**: Plug known values. Must evaluate to correct numerical value.
+- **`final_answer`**: Numeric result. Must match ground truth within tolerance.
 
 ## Observation Space
 
@@ -39,61 +38,58 @@ Each action is a JSON object with:
 | `task_id` | `str` | Current task identifier |
 | `known_variables` | `dict` | Given quantities with units |
 | `target_variables` | `list[str]` | Variables the agent must solve |
-| `steps_taken` | `int` | Current step count |
-| `max_steps` | `int` | Maximum allowed steps |
+| `steps_taken` / `max_steps` | `int` | Step counter |
 | `feedback` | `str` | Feedback on the last action |
-| `step_rewards` | `list[float]` | Reward for each step taken |
-| `done` | `bool` | Whether the episode is over |
-| `score` | `float` | Cumulative score in [0, 1] |
+| `step_rewards` | `list[float]` | Per-step rewards |
+| `done` | `bool` | Episode finished |
+| `score` | `float` | Cumulative score [0, 1] |
 
 ## Tasks (12 total)
 
-### Domain 1: Kinematics 1D
+### Domain 1: Kinematics (1D + 2D)
 
-| Task | Difficulty | Targets | Description |
-|------|-----------|---------|-------------|
-| `kin1d_easy` | Easy | `v_f`, `s` | Uniform acceleration from rest — one equation per target |
-| `kin1d_medium` | Medium | `v_max`, `t_stop`, `s_total` | Two-phase motion (accelerate then brake) — requires chaining two phases |
-| `kin1d_hard` | Hard | `t_meet`, `s_meet`, `v_f` | Two cars, one accelerating from rest, one at constant speed with 50m head start — requires solving a quadratic |
+| Task | Difficulty | Targets | What changes |
+|------|-----------|---------|--------------|
+| `kin_easy` | Easy | `v_f`, `s` | 1D, no friction, direct formula |
+| `kin_medium` | Medium | `h_max`, `R_range` | 2D projectile from ground, must decompose velocity |
+| `kin_hard` | Hard | `h_max`, `t_flight`, `v_land` | 2D from tower — quadratic for time, energy for impact speed |
 
-### Domain 2: Kinematics 2D (Projectile Motion)
+### Domain 2: Newtonian Mechanics (FBD) + Rotational
 
-| Task | Difficulty | Targets | Description |
-|------|-----------|---------|-------------|
-| `kin2d_easy` | Easy | `h_max`, `R_range` | Ground-level launch at 45° — direct formula application |
-| `kin2d_medium` | Medium | `t_flight`, `x_land` | Launch from a 20m cliff at 30° — requires solving a quadratic for time |
-| `kin2d_hard` | Hard | `h_max`, `t_flight`, `v_land` | Launch from 80m tower at 30° — combines quadratic (time), height addition, and energy conservation (impact speed) |
+| Task | Difficulty | Targets | What changes |
+|------|-----------|---------|--------------|
+| `newton_easy` | Easy | `a`, `N_force` | Frictionless incline — just resolve mg along/perpendicular |
+| `newton_medium` | Medium | `f_k`, `a` | Same incline WITH friction — must compute N first, then f_k, then net a |
+| `newton_hard` | Hard | `a_sys`, `T1`, `T2`, `alpha_pulley` | Atwood + massive pulley — 3 simultaneous equations (FBD each mass + torque) + rolling constraint α=a/R |
 
 ### Domain 3: Momentum & Collisions
 
-| Task | Difficulty | Targets | Description |
-|------|-----------|---------|-------------|
-| `momentum_easy` | Easy | `v_combined`, `KE_lost` | Perfectly inelastic 1D collision — direct momentum conservation |
-| `momentum_medium` | Medium | `v2f_x`, `v2f_y`, `v2f_speed` | 2D collision with deflection — momentum conservation in x and y separately |
-| `momentum_hard` | Hard | `v_combined`, `v_bullet`, `KE_lost` | Ballistic pendulum — chains two conservation laws (momentum during collision, energy during swing) |
+| Task | Difficulty | Targets | What changes |
+|------|-----------|---------|--------------|
+| `momentum_easy` | Easy | `v_combined`, `KE_lost` | 1D inelastic, single conservation law |
+| `momentum_medium` | Medium | `v2f_x`, `v2f_y`, `v2f_speed` | 2D oblique collision — separate x and y momentum |
+| `momentum_hard` | Hard | `v_combined`, `v_bullet`, `KE_lost` | Ballistic pendulum — chain momentum (collision) → energy (swing) |
 
-### Domain 4: Rotational Mechanics + Newtonian (FBD)
+### Domain 4: Gravitation
 
-| Task | Difficulty | Targets | Description |
-|------|-----------|---------|-------------|
-| `rotation_easy` | Easy | `alpha_rot`, `omega_f` | Disk with tangential force — torque and angular kinematics |
-| `rotation_medium` | Medium | `a_cm`, `f_friction`, `mu_s` | Solid sphere rolling without slipping down incline — rolling constraint + FBD + friction analysis |
-| `rotation_hard` | Hard | `a_sys`, `T1`, `T2`, `alpha_pulley` | Atwood machine with massive pulley — requires 3 simultaneous equations (FBD for each mass + torque for pulley) |
+| Task | Difficulty | Targets | What changes |
+|------|-----------|---------|--------------|
+| `grav_easy` | Easy | `g_h`, `W_weight` | Inverse-square law at height h=R — direct formula |
+| `grav_medium` | Medium | `v_orb`, `T_period` | Low-orbit satellite — derive orbital speed from g₀R, then period |
+| `grav_hard` | Hard | `v_esc`, `v_orbit`, `delta_E` | Escape velocity + orbit energy — must chain surface energy → orbital energy → ΔE |
 
 ## Symbolic Verification (8 Strategies)
 
-The grader does NOT just call `sympy.simplify`. It uses a multi-strategy pipeline, all fully deterministic:
+The grader uses a multi-strategy pipeline, all fully deterministic:
 
-1. `simplify(a - b) == 0` — standard simplification
-2. `expand` both, then simplify — catches `(a+b)²` vs `a²+2ab+b²`
-3. `trigsimp` — catches `sin²θ + cos²θ = 1`, double-angle identities
-4. `cancel` — catches equivalent rational forms like `(a²-b²)/(a+b)` vs `(a-b)`
-5. `factor` both and compare — catches factored vs expanded polynomials
-6. `powsimp` — catches `aᵐ·aⁿ = aᵐ⁺ⁿ`
-7. `radsimp` — catches equivalent radical forms
-8. Numerical probing at 5 deterministic test points — last resort fallback
-
-This means `2*(m1-m2)*g/(2*m1+2*m2+M)` is correctly recognized as equivalent to `(m1-m2)*g/(m1+m2+M/2)`, and `v0²(1-cos2θ)/(4g)` is recognized as equivalent to `v0²sin²θ/(2g)`.
+1. `simplify(a - b) == 0`
+2. `expand` both, then simplify
+3. `trigsimp` — sin²θ + cos²θ = 1, double-angle identities
+4. `cancel` — equivalent rational forms
+5. `factor` both and compare
+6. `powsimp` — power expressions
+7. `radsimp` — radical forms
+8. Numerical probing at 5 deterministic test points — last resort
 
 ## Reward Function
 
@@ -107,22 +103,14 @@ This means `2*(m1-m2)*g/(2*m1+2*m2+M)` is correctly recognized as equivalent to 
 
 **Episode score** = `clamp(sum(step_rewards) / (num_targets × 0.50), 0, 1)`
 
-This gives continuous signal over the trajectory, rewards partial progress, and penalizes flailing. The -0.05 penalty is mild enough that an agent can recover from mistakes but can't profit from random guessing.
-
 ## Setup & Usage
 
 ### Local
 
 ```bash
 cd physics_verifier_env
-pip install fastapi uvicorn sympy openai
+pip install fastapi uvicorn sympy openai python-dotenv
 uvicorn server.app:app --host 0.0.0.0 --port 8000
-```
-
-Test health:
-```bash
-curl http://localhost:8000/health
-# {"status": "healthy"}
 ```
 
 ### Docker
@@ -135,8 +123,9 @@ docker run -p 8000:8000 physics-verifier-env
 ### Running inference
 
 ```bash
-export API_BASE_URL="https://api.openai.com/v1"
-export MODEL_NAME="gpt-3.5-turbo"
+# Set in .env or export:
+export API_BASE_URL="https://openrouter.ai/api/v1"
+export MODEL_NAME="openai/gpt-3.5-turbo"
 export HF_TOKEN="your-api-key"
 export ENV_URL="http://localhost:8000"
 python inference.py
@@ -146,27 +135,21 @@ python inference.py
 
 | Task | Expected Score | Difficulty |
 |------|---------------|------------|
-| `kin1d_easy` | ~0.80 | Easy |
-| `kin1d_medium` | ~0.50 | Medium |
-| `kin1d_hard` | ~0.35 | Hard |
-| `kin2d_easy` | ~0.75 | Easy |
-| `kin2d_medium` | ~0.45 | Medium |
-| `kin2d_hard` | ~0.30 | Hard |
-| `momentum_easy` | ~0.70 | Easy |
-| `momentum_medium` | ~0.40 | Medium |
+| `kin_easy` | ~0.90 | Easy |
+| `kin_medium` | ~0.70 | Medium |
+| `kin_hard` | ~0.40 | Hard |
+| `newton_easy` | ~0.85 | Easy |
+| `newton_medium` | ~0.50 | Medium |
+| `newton_hard` | ~0.20 | Hard |
+| `momentum_easy` | ~0.75 | Easy |
+| `momentum_medium` | ~0.35 | Medium |
 | `momentum_hard` | ~0.25 | Hard |
-| `rotation_easy` | ~0.70 | Easy |
-| `rotation_medium` | ~0.30 | Medium |
-| `rotation_hard` | ~0.20 | Hard |
-
-Scores depend on model capability and JSON parsing reliability. Hard tasks genuinely challenge frontier models because they require chaining multiple physics concepts and producing SymPy-parseable expressions.
-
-## Why Symbolic Verification Matters
-
-A purely numerical grader would accept `v = u * a * t` if it accidentally evaluates to 24 for specific inputs. Our SymPy-based grader checks **structural equivalence**: `u + a*t` is accepted, `u * a * t` is rejected, regardless of whether the numbers happen to match. This is critical for evaluating whether an agent has actually learned physics rather than pattern-matching.
+| `grav_easy` | ~0.80 | Easy |
+| `grav_medium` | ~0.50 | Medium |
+| `grav_hard` | ~0.20 | Hard |
 
 ## References
 
-- Lightman et al. (2023), "Let's Verify Step by Step" — process reward models for math
+- Lightman et al. (2023), "Let's Verify Step by Step" — process reward models
 - Hendrycks et al. (2021), MATH benchmark — outcome-based math evaluation
 - Ng et al. (1999), "Policy Invariance Under Reward Transformations" — reward shaping theory

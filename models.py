@@ -30,7 +30,7 @@ class PhysicsObservation(BaseModel):
     """Observation returned to the agent after each step."""
     problem_statement: str = Field(..., description="The physics problem text.")
     task_id: str = Field(..., description="Current task identifier.")
-    known_variables: Dict[str, str] = Field( 
+    known_variables: Dict[str, str] = Field(
         default_factory=dict,
         description="Known quantities as {name: value_with_units}."
     )
@@ -57,7 +57,6 @@ class PhysicsState(BaseModel):
     known_variables: Dict[str, str] = Field(default_factory=dict)
     ground_truth: Dict[str, Any] = Field(default_factory=dict)
     step_rewards: List[float] = Field(default_factory=list)
-    #
     done: bool = False
     total_score: float = 0.0
     equations_used: List[str] = Field(default_factory=list)

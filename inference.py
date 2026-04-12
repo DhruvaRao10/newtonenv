@@ -16,6 +16,7 @@ import requests
 from openai import OpenAI
 
 from dotenv import load_dotenv
+
 load_dotenv()
 
 
@@ -29,33 +30,24 @@ ENV_URL = os.environ.get("ENV_URL", "http://localhost:8000")
 
 client = OpenAI(base_url=API_BASE_URL, api_key=HF_TOKEN)
 
-
-# *These are not accurate 
-# * The final tasks will involve GRAVITATION . MECHANICS(INCLUDES ROTATIONAL) . MOMENTUM AND COLLISION . KINEMATICS (1D+2D) 
-
-
-
 TASKS = [
-    # Kinematics 1D
-    "kin1d_easy",
-    "kin1d_medium",
-    "kin1d_hard",
-    # Kinematics 2D
-    "kin2d_easy",
-    "kin2d_medium",
-    "kin2d_hard",
+    # Kinematics (1D + 2D)
+    "kin_easy",
+    "kin_medium",
+    "kin_hard",
+    # Newtonian Mechanics + Rotational
+    "newton_easy",
+    "newton_medium",
+    "newton_hard",
     # Momentum & Collisions
     "momentum_easy",
     "momentum_medium",
     "momentum_hard",
-    # Rotational + Newtonian
-    "rotation_easy",
-    "rotation_medium",
-    "rotation_hard",
+    # Gravitation
+    "grav_easy",
+    "grav_medium",
+    "grav_hard",
 ]
-
-
-# TODO better system prompt rewrite this is shit 
 
 SYSTEM_PROMPT = """You are a physics problem solver. You will receive a physics problem and must solve it step by step.
 
@@ -78,6 +70,8 @@ Use standard SymPy notation:
 - sin(x), cos(x), sqrt(x), pi
 - Rational(1,2) for fractions
 - ** for exponents
+
+IMPORTANT: The "variable" field must EXACTLY match one of the target variables listed in the problem. Do not use any other variable name.
 """
 
 
@@ -140,12 +134,13 @@ def run_task(task_id: str) -> dict:
     total_reward = 0.0
     step_count = 0
 
-    # Build initial prompt
     problem_text = (
         f"Problem: {obs['problem_statement']}\n\n"
         f"Known variables: {json.dumps(obs['known_variables'])}\n"
         f"Target variables to solve for: {obs['target_variables']}\n\n"
-        f"Solve step by step. Respond with one JSON action per message."
+        f"Solve step by step. For each target variable, do: equation → substitution → final_answer.\n"
+        f"The 'variable' field in your JSON must be exactly one of: {obs['target_variables']}\n"
+        f"Respond with one JSON action per message. No markdown, no extra text."
     )
 
     messages = [
@@ -189,7 +184,12 @@ def run_task(task_id: str) -> dict:
             f"Score so far: {obs.get('score', 0.0):.4f}\n"
         )
         if not done:
-            feedback_msg += "Continue solving. Send next step as JSON."
+            remaining = [v for v in obs.get('target_variables', [])
+                         if v not in step_resp.get('info', {}).get('solved_variables', [])]
+            feedback_msg += (
+                f"Continue solving. Remaining targets: {remaining}\n"
+                f"Respond with one JSON action. The 'variable' field must be one of: {obs['target_variables']}"
+            )
         messages.append({"role": "user", "content": feedback_msg})
 
     final_score = obs.get("score", 0.0)

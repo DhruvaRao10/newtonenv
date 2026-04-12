@@ -2,32 +2,28 @@
 Physics problem bank: 4 subdomains × 3 difficulties = 12 tasks.
 
 Subdomains:
-  1. Kinematics 1D+2D
-  2. Newtonian Mechanics (FBD problems) + Rotational
-  3. Momentum & Collisions
-  4. Gravitation
+  1. Kinematics (1D + 2D)         — easy=1D, medium=2D ground, hard=2D from height
+  2. Newtonian Mechanics + Rotational — easy=frictionless FBD, medium=friction, hard=Atwood+pulley
+  3. Momentum & Collisions        — easy=inelastic 1D, medium=2D oblique, hard=ballistic pendulum
+  4. Gravitation                  — easy=g at height, medium=orbital speed/period, hard=escape+orbit energy
 
-Each task has:
-  - problem_statement (text)
-  - known_variables (display dict with units)
-  - target_variables (list of variable names to solve)
-  - ground_truth (dict of variable → numeric value)
-  - acceptable_equations (dict of variable → list of SymPy-parseable law forms)
-  - symbolic_known (dict of variable → numeric value for substitution)
-  - max_steps (int)
+Difficulty philosophy:
+  Easy   → direct formula application, idealized (no friction, no air resistance)
+  Medium → two-step reasoning, one realistic constraint (friction, quadratic, 2D decomposition)
+  Hard   → multi-concept chaining, multiple constraints (rotational + FBD, energy + momentum, orbit energy)
 """
 import sympy as sp
 
 
-#  DOMAIN 1: KINEMATICS 1-D
+#  DOMAIN 1: KINEMATICS (1D + 2D)
 
-kin1d_easy = {
-    "domain": "kinematics_1d",
+kin_easy = {
+    "domain": "kinematics",
     "difficulty": "easy",
     "problem_statement": (
         "A car starts from rest and accelerates uniformly at 3 m/s² "
-        "for 8 seconds. Find: (a) the final velocity, (b) the distance "
-        "travelled. (Use standard kinematic equations.)"
+        "for 8 seconds. No friction or air resistance. "
+        "Find: (a) the final velocity, (b) the distance travelled."
     ),
     "known_variables": {
         "u": "0 m/s",
@@ -54,104 +50,15 @@ kin1d_easy = {
     "max_steps": 8,
 }
 
-kin1d_medium = {
-    "domain": "kinematics_1d",
+kin_medium = {
+    "domain": "kinematics",
     "difficulty": "medium",
     "problem_statement": (
-        "A car starts from rest and accelerates uniformly at 4 m/s² for "
-        "5 seconds, then the driver applies brakes and decelerates "
-        "uniformly at 2 m/s² until the car stops. "
-        "Find: (a) the maximum velocity reached, "
-        "(b) the time taken to stop after braking begins, "
-        "(c) the total distance covered from start to stop."
-    ),
-    "known_variables": {
-        "u": "0 m/s",
-        "a1": "4 m/s²",
-        "t1": "5 s",
-        "a2": "2 m/s² (deceleration magnitude)",
-    },
-    "target_variables": ["v_max", "t_stop", "s_total"],
-    "ground_truth": {
-        # v_max = 0 + 4*5 = 20 m/s
-        "v_max": 20.0,
-        # t_stop = v_max / a2 = 20/2 = 10 s
-        "t_stop": 10.0,
-        # s1 = 0.5*4*25 = 50 m, s2 = 20*10 - 0.5*2*100 = 100 m
-        # s_total = 150 m
-        "s_total": 150.0,
-    },
-    "acceptable_equations": {
-        "v_max": [
-            "u + a1*t1",
-            "a1*t1",
-        ],
-        "t_stop": [
-            "v_max / a2",
-            "a1*t1 / a2",
-        ],
-        "s_total": [
-            "u*t1 + a1*t1**2/2 + v_max*t_stop - a2*t_stop**2/2",
-            "a1*t1**2/2 + v_max**2/(2*a2)",
-            "Rational(1,2)*a1*t1**2 + v_max**2/(2*a2)",
-        ],
-    },
-    "symbolic_known": {"u": 0, "a1": 4, "t1": 5, "a2": 2},
-    "max_steps": 10,
-}
-
-kin1d_hard = {
-    "domain": "kinematics_1d",
-    "difficulty": "hard",
-    "problem_statement": (
-        "Car A starts from rest and accelerates uniformly at 2 m/s². "
-        "Car B is 50 m ahead of A at the same instant, moving at a "
-        "constant velocity of 5 m/s in the same direction. "
-        "Find: (a) the time at which A catches B, "
-        "(b) the position of A (from A's starting point) when it catches B, "
-        "(c) A's velocity at the moment it catches B."
-    ),
-    "known_variables": {
-        "a": "2 m/s² (car A)",
-        "u": "0 m/s (car A initial velocity)",
-        "d_gap": "50 m",
-        "v_B0": "5 m/s (car B constant velocity)",
-    },
-    "target_variables": ["t_meet", "s_meet", "v_f"],
-    "ground_truth": {
-        "t_meet": 10.0,
-        "s_meet": 100.0,
-        "v_f": 20.0,
-    },
-    "acceptable_equations": {
-        "t_meet": [
-            "(v_B0 + sqrt(v_B0**2 + 2*a*d_gap)) / a",
-        ],
-        "s_meet": [
-            "a*t_meet**2/2",
-            "Rational(1,2)*a*t_meet**2",
-            "u*t_meet + a*t_meet**2/2",
-        ],
-        "v_f": [
-            "u + a*t_meet",
-            "a*t_meet",
-            "sqrt(u**2 + 2*a*s_meet)",
-        ],
-    },
-    "symbolic_known": {"a": 2, "u": 0, "d_gap": 50, "v_B0": 5},
-    "max_steps": 12,
-}
-
-
-#  DOMAIN 2: KINEMATICS 2-D 
-
-kin2d_easy = {
-    "domain": "kinematics_2d",
-    "difficulty": "easy",
-    "problem_statement": (
-        "A ball is launched from ground level at 45° with an initial "
-        "speed of 20 m/s. Ignoring air resistance (g = 10 m/s²), find: "
-        "(a) the maximum height, (b) the horizontal range."
+        "A ball is launched from ground level at 45° above the horizontal "
+        "with an initial speed of 20 m/s. Ignore air resistance. "
+        "Find: (a) the maximum height reached, "
+        "(b) the horizontal range. "
+        "(Use g = 10 m/s².)"
     ),
     "known_variables": {
         "v0": "20 m/s",
@@ -160,9 +67,9 @@ kin2d_easy = {
     },
     "target_variables": ["h_max", "R_range"],
     "ground_truth": {
-        # h = v0² sin²45 / (2g) = 400*0.5/20 = 10 m
+        # h = v0² sin²45 / (2g) = 400×0.5/20 = 10
         "h_max": 10.0,
-        # R = v0² sin(90°) / g = 400/10 = 40 m
+        # R = v0² sin90 / g = 400/10 = 40
         "R_range": 40.0,
     },
     "acceptable_equations": {
@@ -178,52 +85,18 @@ kin2d_easy = {
         ],
     },
     "symbolic_known": {"v0": 20, "theta": sp.pi / 4, "g": 10},
-    "max_steps": 8,
-}
-
-kin2d_medium = {
-    "domain": "kinematics_2d",
-    "difficulty": "medium",
-    "problem_statement": (
-        "A ball is launched at 30° above the horizontal with an initial "
-        "speed of 30 m/s from the edge of a cliff 20 m above the ground. "
-        "Find: (a) the total time of flight until it hits the ground, "
-        "(b) the horizontal distance from the base of the cliff where it "
-        "lands. (Use g = 10 m/s².)"
-    ),
-    "known_variables": {
-        "v0": "30 m/s",
-        "theta": "30°",
-        "H": "20 m (cliff height)",
-        "g": "10 m/s²",
-    },
-    "target_variables": ["t_flight", "x_land"],
-    "ground_truth": {
-     
-        "x_land": float(60 * sp.sqrt(3)),
-    },
-    "acceptable_equations": {
-        "t_flight": [
-            "( v0*sin(theta) + sqrt( (v0*sin(theta))**2 + 2*g*H ) ) / g",
-            "( v0y + sqrt(v0y**2 + 2*g*H) ) / g",
-        ],
-        "x_land": [
-            "v0*cos(theta)*t_flight",
-            "v0x * t_flight",
-        ],
-    },
-    "symbolic_known": {"v0": 30, "theta": sp.pi / 6, "H": 20, "g": 10},
     "max_steps": 10,
 }
 
-kin2d_hard = {
-    "domain": "kinematics_2d",
+kin_hard = {
+    "domain": "kinematics",
     "difficulty": "hard",
     "problem_statement": (
         "A ball is projected from the top of a tower of height 80 m at "
-        "30° above the horizontal with a speed of 40 m/s. "
-        "Find: (a) the maximum height above the ground, "
-        "(b) the total time of flight, "
+        "30° above the horizontal with a speed of 40 m/s. Ignore air "
+        "resistance. Find: "
+        "(a) the maximum height above the ground, "
+        "(b) the total time of flight until it hits the ground, "
         "(c) the speed just before it hits the ground. "
         "(Use g = 10 m/s².)"
     ),
@@ -235,8 +108,13 @@ kin2d_hard = {
     },
     "target_variables": ["h_max", "t_flight", "v_land"],
     "ground_truth": {
+        # v0y = 40 sin30 = 20, v0x = 40 cos30 = 20√3
+        # h_max = 80 + 20²/(2×10) = 80 + 20 = 100
         "h_max": 100.0,
+        # -80 = 20t - 5t² → 5t² - 20t - 80 = 0 → t²-4t-16=0
+        # t = (4+√(16+64))/2 = (4+√80)/2 = 2+2√5
         "t_flight": float(2 + 2 * sp.sqrt(5)),
+        # energy: v² = v0² + 2gH = 1600+1600 = 3200 → v = 40√2
         "v_land": float(40 * sp.sqrt(2)),
     },
     "acceptable_equations": {
@@ -252,7 +130,6 @@ kin2d_hard = {
         "v_land": [
             "sqrt(v0**2 + 2*g*H)",
             "sqrt(v0x**2 + v0y**2 + 2*g*H)",
-            "sqrt(v0x**2 + (v0y**2 + 2*g*H))",
         ],
     },
     "symbolic_known": {"v0": 40, "theta": sp.pi / 6, "H": 80, "g": 10},
@@ -260,8 +137,149 @@ kin2d_hard = {
 }
 
 
+# ═══════════════════════════════════════════════════════════════════
+#  DOMAIN 2: NEWTONIAN MECHANICS (FBD) + ROTATIONAL
+# ═══════════════════════════════════════════════════════════════════
 
+newton_easy = {
+    "domain": "newtonian_rotational",
+    "difficulty": "easy",
+    "problem_statement": (
+        "A 5 kg block slides down a frictionless inclined plane that "
+        "makes an angle of 30° with the horizontal. "
+        "Find: (a) the acceleration of the block down the incline, "
+        "(b) the normal force exerted by the incline on the block. "
+        "(Use g = 10 m/s².)"
+    ),
+    "known_variables": {
+        "m": "5 kg",
+        "theta": "30°",
+        "g": "10 m/s²",
+        "friction": "none (frictionless)",
+    },
+    "target_variables": ["a", "N_force"],
+    "ground_truth": {
+        # a = g sinθ = 10 × 0.5 = 5 m/s²
+        "a": 5.0,
+        # N = mg cosθ = 50 × cos30 = 25√3 ≈ 43.30 N
+        "N_force": float(25 * sp.sqrt(3)),
+    },
+    "acceptable_equations": {
+        "a": [
+            "g*sin(theta)",
+        ],
+        "N_force": [
+            "m*g*cos(theta)",
+        ],
+    },
+    "symbolic_known": {"m": 5, "theta": sp.pi / 6, "g": 10},
+    "max_steps": 8,
+}
+
+newton_medium = {
+    "domain": "newtonian_rotational",
+    "difficulty": "medium",
+    "problem_statement": (
+        "A 5 kg block slides down an inclined plane at 30 degrees to the "
+        "horizontal. The coefficient of kinetic friction is μ_k = 0.2. "
+        "Find: (a) the friction force acting on the block, "
+        "(b) the net acceleration of the block down the incline. "
+        "(Use g = 10 m/s².)"
+    ),
+    "known_variables": {
+        "m": "5 kg",
+        "theta": "30°",
+        "mu_k": "0.2",
+        "g": "10 m/s²",
+    },
+    "target_variables": ["f_k", "a"],
+    "ground_truth": {
+        # N = mg cosθ = 25√3
+        # f_k = μ_k × N = 0.2 × 25√3 = 5√3 ≈ 8.66 N
+        "f_k": float(5 * sp.sqrt(3)),
+        # a = g(sinθ − μ_k cosθ) = 10(0.5 − 0.2×√3/2) = 5 − √3 ≈ 3.27
+        "a": float(5 - sp.sqrt(3)),
+    },
+    "acceptable_equations": {
+        "f_k": [
+            "mu_k * m * g * cos(theta)",
+            "mu_k * N_force",
+        ],
+        "a": [
+            "g*(sin(theta) - mu_k*cos(theta))",
+            "g*sin(theta) - mu_k*g*cos(theta)",
+            "(m*g*sin(theta) - f_k) / m",
+        ],
+    },
+    "symbolic_known": {
+        "m": 5, "theta": sp.pi / 6, "g": 10, "mu_k": sp.Rational(1, 5),
+    },
+    "max_steps": 10,
+}
+
+newton_hard = {
+    "domain": "newtonian_rotational",
+    "difficulty": "hard",
+    "problem_statement": (
+        "An Atwood machine consists of masses m₁ = 8 kg and m₂ = 5 kg "
+        "connected by a massless inextensible string over a solid "
+        "cylindrical pulley of mass M = 4 kg and radius R = 0.2 m. "
+        "The string does not slip on the pulley. "
+        "Find: (a) the linear acceleration of the system, "
+        "(b) the tension T1 in the string on the m₁ side, "
+        "(c) the tension T2 in the string on the m₂ side, "
+        "(d) the angular acceleration of the pulley. "
+        "(Use g = 10 m/s².)"
+    ),
+    "known_variables": {
+        "m1": "8 kg",
+        "m2": "5 kg",
+        "M_pulley": "4 kg",
+        "R": "0.2 m",
+        "g": "10 m/s²",
+    },
+    "target_variables": ["a_sys", "T1", "T2", "alpha_pulley"],
+    "ground_truth": {
+        # I = MR²/2; effective: (m1-m2)g = (m1+m2+M/2)a
+        # 30 = 15a → a = 2 m/s²
+        "a_sys": 2.0,
+        # T1 = m1(g−a) = 8×8 = 64 N
+        "T1": 64.0,
+        # T2 = m2(g+a) = 5×12 = 60 N
+        "T2": 60.0,
+        # α = a/R = 2/0.2 = 10 rad/s²
+        "alpha_pulley": 10.0,
+    },
+    "acceptable_equations": {
+        "a_sys": [
+            "(m1 - m2)*g / (m1 + m2 + M_pulley/2)",
+            "(m1 - m2)*g / (m1 + m2 + I/(R**2))",
+            "2*(m1 - m2)*g / (2*m1 + 2*m2 + M_pulley)",
+        ],
+        "T1": [
+            "m1*(g - a_sys)",
+            "m1*g - m1*a_sys",
+        ],
+        "T2": [
+            "m2*(g + a_sys)",
+            "m2*g + m2*a_sys",
+        ],
+        "alpha_pulley": [
+            "a_sys / R",
+            "(T1 - T2)*2 / (M_pulley*R)",
+        ],
+    },
+    "symbolic_known": {
+        "m1": 8, "m2": 5, "M_pulley": 4,
+        "R": sp.Rational(1, 5), "g": 10,
+    },
+    "max_steps": 15,
+}
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  DOMAIN 3: MOMENTUM & COLLISIONS
+# ═══════════════════════════════════════════════════════════════════
 
 momentum_easy = {
     "domain": "momentum_collisions",
@@ -280,7 +298,9 @@ momentum_easy = {
     },
     "target_variables": ["v_combined", "KE_lost"],
     "ground_truth": {
+        # p cons: 4×6 = 6×v → v = 4
         "v_combined": 4.0,
+        # KE_i = 72, KE_f = 48, lost = 24
         "KE_lost": 24.0,
     },
     "acceptable_equations": {
@@ -291,7 +311,7 @@ momentum_easy = {
         "KE_lost": [
             "Rational(1,2)*m1*v1i**2 - Rational(1,2)*(m1+m2)*v_combined**2",
             "m1*v1i**2/2 - (m1+m2)*v_combined**2/2",
-            "Rational(1,2) * m1*m2 * v1i**2 / (m1 + m2)",
+            "Rational(1,2)*m1*m2*v1i**2 / (m1 + m2)",
             "m1*m2*v1i**2 / (2*(m1+m2))",
         ],
     },
@@ -319,8 +339,11 @@ momentum_medium = {
     },
     "target_variables": ["v2f_x", "v2f_y", "v2f_speed"],
     "ground_truth": {
+        # p_x: 12 = 2×3√3×cos30 + 2×v2f_x = 9 + 2v2f_x → v2f_x = 1.5
         "v2f_x": 1.5,
+        # p_y: 0 = 2×3√3×sin30 − 2×v2f_y → v2f_y = 3√3/2
         "v2f_y": float(3 * sp.sqrt(3) / 2),
+        # speed = √(9/4 + 27/4) = √(36/4) = 3
         "v2f_speed": 3.0,
     },
     "acceptable_equations": {
@@ -363,8 +386,11 @@ momentum_hard = {
     },
     "target_variables": ["v_combined", "v_bullet", "KE_lost"],
     "ground_truth": {
+        # energy: v = √(2gh) = √16 = 4
         "v_combined": 4.0,
+        # momentum: v_bullet = (m_b+M)/m_b × v = 1/0.05 × 4 = 80
         "v_bullet": 80.0,
+        # KE_i = 0.5×0.05×6400 = 160, KE_f = 0.5×1×16 = 8, lost = 152
         "KE_lost": 152.0,
     },
     "acceptable_equations": {
@@ -382,181 +408,168 @@ momentum_hard = {
         ],
     },
     "symbolic_known": {
-        "m_bullet": sp.Rational(1, 20),  
-        "m_block": sp.Rational(19, 20),  
-        "h_swing": sp.Rational(4, 5),    
+        "m_bullet": sp.Rational(1, 20),
+        "m_block": sp.Rational(19, 20),
+        "h_swing": sp.Rational(4, 5),
         "g": 10,
     },
     "max_steps": 12,
 }
 
 
-#  DOMAIN 4: ROTATIONAL MECHANICS + NEWTONIAN (FBD)
+# ═══════════════════════════════════════════════════════════════════
+#  DOMAIN 4: GRAVITATION
+# ═══════════════════════════════════════════════════════════════════
 
-rotation_easy = {
-    "domain": "rotational_newtonian",
+grav_easy = {
+    "domain": "gravitation",
     "difficulty": "easy",
     "problem_statement": (
-        "A uniform solid disk of mass 5 kg and radius 0.4 m is free to "
-        "rotate about its central axis. A tangential force of 10 N is "
-        "applied at the rim. Starting from rest, find: "
-        "(a) the angular acceleration, "
-        "(b) the angular velocity after 4 seconds."
+        "The acceleration due to gravity at Earth's surface is "
+        "g₀ = 10 m/s². Earth's radius is R = 6400 km. "
+        "A satellite of mass 80 kg is at a height h = R above "
+        "the surface (i.e., at distance 2R from Earth's centre). "
+        "Find: (a) the gravitational acceleration at that height, "
+        "(b) the weight of the satellite at that height."
     ),
     "known_variables": {
-        "M": "5 kg",
-        "R": "0.4 m",
-        "F": "10 N (tangential, at rim)",
-        "t": "4 s",
-        "omega_0": "0 rad/s",
+        "g_0": "10 m/s²",
+        "R_E": "6400 km = 6.4 × 10⁶ m",
+        "h": "6400 km = R (height above surface)",
+        "m": "80 kg",
     },
-    "target_variables": ["alpha_rot", "omega_f"],
+    "target_variables": ["g_h", "W_weight"],
     "ground_truth": {
-        "alpha_rot": 10.0,
-        "omega_f": 40.0,
+        # g_h = g₀ R²/(R+h)² = g₀ R²/(2R)² = g₀/4 = 2.5
+        "g_h": 2.5,
+        # W = m × g_h = 80 × 2.5 = 200 N
+        "W_weight": 200.0,
     },
     "acceptable_equations": {
-        "alpha_rot": [
-            "F*R / (M*R**2/2)",
-            "F*R / (Rational(1,2)*M*R**2)",
-            "tau / I",
-            "2*F / (M*R)",
+        "g_h": [
+            "g_0 * R_E**2 / (R_E + h)**2",
+            "g_0 / 4",
+            "g_0 * R_E**2 / (2*R_E)**2",
         ],
-        "omega_f": [
-            "omega_0 + alpha_rot*t",
-            "alpha_rot * t",
+        "W_weight": [
+            "m * g_h",
+            "m * g_0 * R_E**2 / (R_E + h)**2",
         ],
     },
     "symbolic_known": {
-        "M": 5, "R": sp.Rational(2, 5), "F": 10, "t": 4, "omega_0": 0,
+        "g_0": 10, "R_E": 6400000, "h": 6400000, "m": 80,
     },
     "max_steps": 8,
 }
 
-rotation_medium = {
-    "domain": "rotational_newtonian",
+grav_medium = {
+    "domain": "gravitation",
     "difficulty": "medium",
     "problem_statement": (
-        "A solid sphere of mass 3 kg and radius 0.2 m rolls without "
-        "slipping down an incline of angle 30°. "
-        "Find: (a) the linear acceleration of the centre of mass, "
-        "(b) the friction force acting on the sphere, "
-        "(c) the minimum coefficient of static friction required. "
-        "(Use g = 10 m/s².)"
+        "A satellite orbits Earth in a circular orbit just above the "
+        "surface (low orbit approximation, orbital radius ≈ R). "
+        "Given: surface gravity g₀ = 10 m/s², "
+        "Earth's radius R = 6400 km = 6.4 × 10⁶ m. "
+        "Find: (a) the orbital speed, "
+        "(b) the orbital period."
     ),
     "known_variables": {
-        "m": "3 kg",
-        "R": "0.2 m",
-        "theta": "30°",
-        "g": "10 m/s²",
-        "I_cm": "2mR²/5 (solid sphere)",
+        "g_0": "10 m/s²",
+        "R_E": "6.4 × 10⁶ m",
     },
-    "target_variables": ["a_cm", "f_friction", "mu_s"],
+    "target_variables": ["v_orb", "T_period"],
     "ground_truth": {
-        "a_cm": float(sp.Rational(25, 7)),
-        "f_friction": float(sp.Rational(30, 7)),
-        "mu_s": float(2 * sp.sqrt(3) / 21),
+        "v_orb": 8000.0,
+        "T_period": float(1600 * sp.pi),
     },
     "acceptable_equations": {
-        "a_cm": [
-            "g*sin(theta) / (1 + Rational(2,5))",
-            "5*g*sin(theta) / 7",
-            "g*sin(theta) / (1 + I_cm/(m*R**2))",
+        "v_orb": [
+            "sqrt(g_0 * R_E)",
+            "sqrt(G_const * M / R_E)",
         ],
-        "f_friction": [
-            "2*m*a_cm / 5",
-            "m*g*sin(theta) - m*a_cm",
-            "I_cm * a_cm / R**2",
-            "2*m*g*sin(theta) / 7",
-        ],
-        "mu_s": [
-            "f_friction / (m*g*cos(theta))",
-            "2*tan(theta) / 7",
+        "T_period": [
+            "2*pi*R_E / v_orb",
+            "2*pi*R_E / sqrt(g_0*R_E)",
+            "2*pi*sqrt(R_E / g_0)",
         ],
     },
     "symbolic_known": {
-        "m": 3, "R": sp.Rational(1, 5), "theta": sp.pi / 6, "g": 10,
+        "g_0": 10, "R_E": sp.Rational(32000000, 5),  # 6.4e6 exact
     },
-    "max_steps": 12,
+    "max_steps": 10,
 }
 
-rotation_hard = {
-    "domain": "rotational_newtonian",
+grav_hard = {
+    "domain": "gravitation",
     "difficulty": "hard",
     "problem_statement": (
-        "An Atwood machine consists of masses m1 = 8 kg and m2 = 5 kg "
-        "connected by a massless inextensible string over a solid "
-        "cylindrical pulley of mass M = 4 kg and radius R = 0.2 m. "
-        "The string does not slip on the pulley. "
-        "Find: (a) the linear acceleration of the system, "
-        "(b) the tension T1 in the string on the m1 side, "
-        "(c) the tension T2 in the string on the m2 side, "
-        "(d) the angular acceleration of the pulley. "
-        "(Use g = 10 m/s².)"
+        "A probe of mass 500 kg is on the surface of a planet with "
+        "radius R = 6400 km = 6.4 × 10⁶ m and surface gravity "
+        "g₀ = 10 m/s². "
+        "Find: (a) the escape velocity from the surface, "
+        "(b) the orbital speed in a circular orbit at height h = R "
+        "above the surface (i.e., at radius 2R from centre), "
+        "(c) the total energy required to move the probe from the "
+        "surface to that circular orbit. "
+        "(Hint: total orbital energy = −GMm/(2r).)"
     ),
     "known_variables": {
-        "m1": "8 kg",
-        "m2": "5 kg",
-        "M_pulley": "4 kg",
-        "R": "0.2 m",
-        "g": "10 m/s²",
+        "m": "500 kg",
+        "R_E": "6.4 × 10⁶ m",
+        "g_0": "10 m/s²",
+        "h": "R (so orbital radius r = 2R)",
     },
-    "target_variables": ["a_sys", "T1", "T2", "alpha_pulley"],
+    "target_variables": ["v_esc", "v_orbit", "delta_E"],
     "ground_truth": {
-        "a_sys": 2.0,
-        # T1 = m1*(g - a) = 8*8 = 64 N
-        "T1": 64.0,
-        # T2 = m2*(g + a) = 5*12 = 60 N
-        "T2": 60.0,
-        "alpha_pulley": 10.0,
+        "v_esc": float(8000 * sp.sqrt(2)),
+        "v_orbit": float(4000 * sp.sqrt(2)),
+        "delta_E": 2.4e10,
     },
     "acceptable_equations": {
-        "a_sys": [
-            "(m1 - m2)*g / (m1 + m2 + M_pulley/2)",
-            "(m1 - m2)*g / (m1 + m2 + I/(R**2))",
-            "2*(m1 - m2)*g / (2*m1 + 2*m2 + M_pulley)",
+        "v_esc": [
+            "sqrt(2*g_0*R)"
+            "sqrt(2*g_0*R_E)",
+            "sqrt(2*G_const*M/R_E)",
         ],
-        "T1": [
-            "m1*(g - a_sys)",
-            "m1*g - m1*a_sys",
+        "v_orbit": [
+            "sqrt(g_0*R_E/2)",
+            "sqrt(g_0*R_E**2 / (2*R_E))",
+            "sqrt(G_const*M/(2*R_E))",
         ],
-        "T2": [
-            "m2*(g + a_sys)",
-            "m2*g + m2*a_sys",
-        ],
-        "alpha_pulley": [
-            "a_sys / R",
-            "(T1 - T2) / (M_pulley*R**2/2) * R",
-            "(T1 - T2)*2 / (M_pulley*R)",
+        "delta_E": [
+            "g_0*R_E*m - g_0*R_E*m/4",
+            "3*g_0*R_E*m/4",
+            "Rational(3,4)*g_0*R_E*m",
         ],
     },
     "symbolic_known": {
-        "m1": 8, "m2": 5, "M_pulley": 4,
-        "R": sp.Rational(1, 5), "g": 10,
+        "g_0": 10,
+        "R_E": sp.Rational(32000000, 5), 
+        "m": 500,
     },
-    "max_steps": 15,
+    "max_steps": 12,
 }
 
 
 #  TASK REGISTRY
 
 TASKS = {
-    # Kinematics 1D
-    "kin1d_easy":       kin1d_easy,
-    "kin1d_medium":     kin1d_medium,
-    "kin1d_hard":       kin1d_hard,
-    # Kinematics 2D
-    "kin2d_easy":       kin2d_easy,
-    "kin2d_medium":     kin2d_medium,
-    "kin2d_hard":       kin2d_hard,
+    # Kinematics (1D + 2D)
+    "kin_easy":         kin_easy,
+    "kin_medium":       kin_medium,
+    "kin_hard":         kin_hard,
+    # Newtonian Mechanics + Rotational
+    "newton_easy":      newton_easy,
+    "newton_medium":    newton_medium,
+    "newton_hard":      newton_hard,
     # Momentum & Collisions
     "momentum_easy":    momentum_easy,
     "momentum_medium":  momentum_medium,
     "momentum_hard":    momentum_hard,
-    # Rotational + Newtonian
-    "rotation_easy":    rotation_easy,
-    "rotation_medium":  rotation_medium,
-    "rotation_hard":    rotation_hard,
+    # Gravitation
+    "grav_easy":        grav_easy,
+    "grav_medium":      grav_medium,
+    "grav_hard":        grav_hard,
 }
 
 TASK_IDS = list(TASKS.keys())

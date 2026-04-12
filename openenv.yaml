@@ -2,52 +2,52 @@ name: physics_verifier_env
 version: "1.0.0"
 description: >
   A physics problem verification environment that grades agent solutions
-  using symbolic computation (SymPy). 4 subdomains × 3 difficulty levels = 12 tasks.
-  Covers: kinematics 1D, kinematics 2D (projectile motion), momentum & collisions,
-  and rotational mechanics + Newtonian (FBD) problems.
+  using symbolic computation (SymPy). 4 domains × 3 difficulty levels = 12 tasks.
+  Domains: Kinematics (1D+2D), Newtonian Mechanics + Rotational,
+  Momentum & Collisions, Gravitation.
 spec_version: 1
 type: env
 runtime: docker
 app: server.app:app
 port: 8000
 tasks:
-  # Kinematics 1D
-  - id: kin1d_easy
+  # Kinematics (1D + 2D)
+  - id: kin_easy
     difficulty: easy
-    description: Uniform acceleration from rest - find final velocity and displacement
-  - id: kin1d_medium
+    description: 1D uniform acceleration from rest - find velocity and displacement
+  - id: kin_medium
     difficulty: medium
-    description: Two-phase motion (accelerate then brake) - find max velocity, braking time, total distance
-  - id: kin1d_hard
+    description: 2D projectile from ground at 45° - find max height and range
+  - id: kin_hard
     difficulty: hard
-    description: Two cars - one accelerating, one at constant speed with head start - find meeting point
-  # Kinematics 2D
-  - id: kin2d_easy
+    description: 2D projectile from 80m tower at 30° - quadratic for time, energy for impact speed
+  # Newtonian Mechanics + Rotational
+  - id: newton_easy
     difficulty: easy
-    description: Ground-level projectile at 45 degrees - find max height and range
-  - id: kin2d_medium
+    description: Block on frictionless incline - find acceleration and normal force
+  - id: newton_medium
     difficulty: medium
-    description: Projectile from cliff edge - find time of flight and landing distance
-  - id: kin2d_hard
+    description: Block on incline with kinetic friction - find friction force and net acceleration
+  - id: newton_hard
     difficulty: hard
-    description: Projectile from tower top - find max height, flight time (quadratic), impact speed (energy)
+    description: Atwood machine with massive pulley - FBD + torque + rolling constraint
   # Momentum & Collisions
   - id: momentum_easy
     difficulty: easy
     description: Perfectly inelastic 1D collision - find combined velocity and KE lost
   - id: momentum_medium
     difficulty: medium
-    description: 2D collision with deflection angle - find velocity components via momentum conservation
+    description: 2D oblique collision - find velocity components via x/y momentum conservation
   - id: momentum_hard
     difficulty: hard
-    description: Ballistic pendulum - find bullet speed from swing height using two conservation laws
-  # Rotational + Newtonian
-  - id: rotation_easy
+    description: Ballistic pendulum - chain momentum conservation with energy conservation
+  # Gravitation
+  - id: grav_easy
     difficulty: easy
-    description: Disk with tangential force - find angular acceleration and velocity
-  - id: rotation_medium
+    description: Gravitational acceleration at height h=R - find g and weight
+  - id: grav_medium
     difficulty: medium
-    description: Solid sphere rolling down incline - find acceleration, friction, minimum mu
-  - id: rotation_hard
+    description: Low orbit satellite - find orbital speed and period
+  - id: grav_hard
     difficulty: hard
-    description: Atwood machine with massive pulley - find acceleration, both tensions, angular acceleration
+    description: Escape velocity + orbital energy to place probe in orbit at 2R
