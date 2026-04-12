@@ -14,6 +14,7 @@ dependencies = [
     "sympy>=1.12",
     "openai>=1.0.0",
     "python-dotenv", 
+    "huggingface_hub"
 ]
 
 [project.optional-dependencies]

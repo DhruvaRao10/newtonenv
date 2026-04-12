@@ -1,6 +1,5 @@
 ---
 title: Physics Verifier Env
-emoji: ⚛️
 colorFrom: blue
 colorTo: purple
 sdk: docker
@@ -12,7 +11,7 @@ pinned: false
 
 # Physics Verifier Environment
 
-An OpenEnv environment that grades physics problem solutions using **symbolic verification (SymPy)**.
+An OpenEnv environment that grades physics problem solutions using **symbolic verification**.
 
 See the full [README](./README.md) for details on tasks, action/observation spaces, and baseline scores.
 
