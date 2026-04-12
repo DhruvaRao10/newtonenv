@@ -4,9 +4,7 @@ emoji: ⚛️
 colorFrom: blue
 colorTo: purple
 sdk: docker
-app_port: 8000
-tags:
-  - openenv
+app_port: 7860
 pinned: false
 ---
 # Physics Verifier Environment
